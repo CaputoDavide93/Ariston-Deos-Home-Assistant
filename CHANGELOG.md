@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-18
+
 ### Added
 
 - `button` platform: four one-button presets (Laundry, Everyday, Boost, Switch Off), defined in `PRESETS` in `api.py`. Mode numbers are unverified on a live Deos.
