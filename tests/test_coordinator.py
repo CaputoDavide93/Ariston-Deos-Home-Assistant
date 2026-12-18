@@ -8,6 +8,7 @@ import pathlib
 import sys
 import types
 import unittest
+from typing import ClassVar
 
 PKG = pathlib.Path(__file__).parent.parent / "custom_components" / "ariston_deos"
 
@@ -76,7 +77,7 @@ api = sys.modules["ariston_deos_under_test.api"]
 
 
 class Entry:
-    data = {"appliance_id": "123456789012"}
+    data: ClassVar[dict[str, str]] = {"appliance_id": "123456789012"}
 
     def __init__(self):
         self.reauth = []

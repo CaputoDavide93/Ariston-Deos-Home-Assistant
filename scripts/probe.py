@@ -23,7 +23,7 @@ import sys
 from dataclasses import dataclass, field
 from hashlib import sha256
 
-# Region label -> the library's SUPPORTED_APPS name. EU first: the house is in Scotland.
+# Region label -> the library's SUPPORTED_APPS name. EU first.
 REGIONS: dict[str, str] = {"EU": "Ariston Clima EU", "US": "Ariston Clima"}
 DEHUMIDIFIER_TYPE = 0xA1
 
@@ -148,7 +148,9 @@ def say(step: str, ok: bool, text: str) -> None:
 
 def get_credentials() -> tuple[str, str]:
     """Env vars first; otherwise hidden prompts for both, so nothing is echoed."""
-    email = os.environ.get("ARISTON_EMAIL") or getpass.getpass("Ariston Clima email (hidden): ").strip()
+    email = os.environ.get("ARISTON_EMAIL") or getpass.getpass(
+        "Ariston Clima email (hidden): "
+    ).strip()
     password = os.environ.get("ARISTON_PASSWORD") or getpass.getpass(
         "Ariston Clima password (hidden): "
     )
@@ -174,6 +176,68 @@ def write_keys(path: str, token: str, key: str, force: bool = False) -> None:
         handle.write(f"token={token}\nkey={key}\n")
 
 
+def probe_device(
+    cloud: object,
+    region: str,
+    target: dict,
+    result: RegionResult,
+    keys_path: str | None,
+    force: bool,
+) -> None:
+    """Token and one status query for one dehumidifier. Read-only."""
+    appliance_id = target["id"]
+
+    step = f"{region} local token"
+    token = key = ""
+    last_error = ""
+    try:
+        for candidate in udp_ids(appliance_id):
+            try:
+                token, key = cloud.get_token(candidate)
+            except Exception as exc:
+                last_error = error_text(exc)
+                continue
+            if token and key:
+                break
+    except (ValueError, TypeError) as exc:
+        last_error = error_text(exc)
+    if token and key:
+        result.token = True
+        say(step, True, f"token and key returned (lengths {len(token)} and {len(key)})")
+        if keys_path:
+            try:
+                write_keys(keys_path, token, key, force)
+                print(f"        keys written to {keys_path} (mode 600)")
+            except OSError as exc:
+                say(f"{region} save keys", False, error_text(exc))
+    else:
+        say(step, False, last_error or "the cloud returned no token for the device")
+
+    step = f"{region} cloud status"
+    try:
+        from midea_beautiful.lan import LanDevice
+
+        # The library's own cloud path wraps the command in the 5A5A envelope.
+        # refresh() only sends the status query, never a set command.
+        device = LanDevice(appliance_id=str(appliance_id), appliance_type="0xA1")
+        device.refresh(cloud)
+        appliance = device.state
+        if not status_received(appliance):
+            say(step, False, "no fresh status payload was received")
+            return
+        result.status = True
+        say(
+            step,
+            True,
+            f"power={'on' if appliance.running else 'off'} mode={appliance.mode} "
+            f"humidity={appliance.current_humidity}% "
+            f"target={appliance.target_humidity}% "
+            f"tank={appliance.tank_level}%{' FULL' if appliance.tank_full else ''}",
+        )
+    except Exception as exc:
+        say(step, False, error_text(exc))
+
+
 def probe_region(
     region: str,
     email: str,
@@ -188,7 +252,7 @@ def probe_region(
     step = f"{region} login ({app})"
     try:
         cloud = connect_to_cloud(account=email, password=password, appname=app)
-    except Exception as exc:  # noqa: BLE001 - report every failure plainly
+    except Exception as exc:
         say(step, False, error_text(exc))
         return result
     result.login = True
@@ -197,7 +261,7 @@ def probe_region(
     step = f"{region} appliances"
     try:
         appliances = cloud.list_appliances(force=True)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         result.discovery_failed = True
         say(step, False, error_text(exc))
         return result
@@ -215,64 +279,22 @@ def probe_region(
     if not dehumidifiers:
         return result
 
-    target = dehumidifiers[0]
-    appliance_id = target["id"]
-
-    step = f"{region} local token"
-    token = key = ""
-    last_error = ""
-    try:
-        for candidate in udp_ids(appliance_id):
-            try:
-                token, key = cloud.get_token(candidate)
-            except Exception as exc:  # noqa: BLE001
-                last_error = error_text(exc)
-                continue
-            if token and key:
-                break
-    except (ValueError, TypeError) as exc:
-        last_error = error_text(exc)
-    if token and key:
-        result.token = True
-        say(step, True, f"token and key returned (lengths {len(token)} and {len(key)})")
-        if save_keys:
-            try:
-                write_keys(save_keys, token, key, force)
-                print(f"        keys written to {save_keys} (mode 600)")
-            except OSError as exc:
-                say(f"{region} save keys", False, error_text(exc))
-    else:
-        say(step, False, last_error or "the cloud returned no token for the device")
-
-    step = f"{region} cloud status"
-    try:
-        from midea_beautiful.lan import LanDevice
-
-        # The library's own cloud path wraps the command in the 5A5A envelope.
-        # refresh() only sends the status query, never a set command.
-        device = LanDevice(appliance_id=str(appliance_id), appliance_type="0xA1")
-        device.refresh(cloud)
-        appliance = device.state
-        if not status_received(appliance):
-            say(step, False, "no fresh status payload was received")
-            return result
-        result.status = True
-        say(
-            step,
-            True,
-            f"power={'on' if appliance.running else 'off'} mode={appliance.mode} "
-            f"humidity={appliance.current_humidity}% "
-            f"target={appliance.target_humidity}% "
-            f"tank={appliance.tank_level}%{' FULL' if appliance.tank_full else ''}",
-        )
-    except Exception as exc:  # noqa: BLE001
-        say(step, False, error_text(exc))
+    for index, target in enumerate(dehumidifiers):
+        if len(dehumidifiers) > 1:
+            print(f"    dehumidifier {index + 1} of {len(dehumidifiers)}")
+        # Several devices: the first keeps the given path, the rest get .2, .3 ...
+        keys_path = save_keys if index == 0 or not save_keys else f"{save_keys}.{index + 1}"
+        probe_device(cloud, region, target, result, keys_path, force)
     return result
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--save-keys", metavar="PATH", help="write token and key here (mode 600)")
+    parser.add_argument(
+        "--save-keys",
+        metavar="PATH",
+        help="write token and key here (mode 600); a second device writes PATH.2, and so on",
+    )
     parser.add_argument("--force", action="store_true", help="replace an existing --save-keys file")
     parser.add_argument("--region", choices=sorted(REGIONS), help="probe one region only")
     args = parser.parse_args(argv)

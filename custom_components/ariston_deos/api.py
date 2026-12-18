@@ -10,8 +10,9 @@ from __future__ import annotations
 import logging
 import re
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -96,7 +97,7 @@ class _MideaLogFilter(logging.Filter):
             return True
         try:
             message = record.getMessage()
-        except Exception:  # noqa: BLE001 a bad format string must not leak args
+        except Exception:
             message = str(record.msg)
         record.msg = scrub(message)
         record.args = None
@@ -256,14 +257,14 @@ class AristonDeosApi:
         self._cloud: Any = None
         self._devices: dict[str, Any] = {}
         # One cloud call at a time: the library keeps session state and sequence
-        # numbers, and the account must not be hammered (Codex review, 17 Nov 2026).
+        # numbers, and the account must not be hammered.
         self._lock = threading.RLock()
 
     def login(self) -> None:
         """(Re)build the cloud session."""
         try:
             self._cloud = self._connect(self._region, self._account, self._password)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise _classify(exc) from None
         self._devices.clear()
 
@@ -277,7 +278,7 @@ class AristonDeosApi:
             self.login()
         try:
             return fn(self._cloud)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             err = _classify(exc)
             if not isinstance(err, AristonCloudAuthError):
                 # No retry inside this call (the account must not be hammered),
@@ -291,7 +292,7 @@ class AristonDeosApi:
         self.login()
         try:
             return fn(self._cloud)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise _classify(exc) from None
 
     def list_dehumidifiers(self) -> list[DeosDevice]:
@@ -320,7 +321,7 @@ class AristonDeosApi:
             current_humidity=int(s.current_humidity),
             fan_speed=int(s.fan_speed),
             tank_full=bool(s.tank_full),
-            error_code=int(s._error),  # noqa: SLF001 no public accessor
+            error_code=int(s._error),
             online=bool(getattr(dev, "_online", True)),
         )
 
@@ -342,10 +343,14 @@ class AristonDeosApi:
 
     def query_state(self, appliance_id: str) -> DeosState:
         """Send the status command through the cloud and parse the reply."""
-        dev = self._device(appliance_id)
         _LOGGER.debug("Query %s", redact(appliance_id))
-        self._call(lambda c: self._fresh_refresh(dev, c))
-        return self._read(dev)
+        # Hold the lock across the device lookup, the refresh and the state
+        # snapshot, so a concurrent command cannot change the device between them.
+        # The lock is re-entrant, so _call may take it again.
+        with self._lock:
+            dev = self._device(appliance_id)
+            self._call(lambda c: self._fresh_refresh(dev, c))
+            return self._read(dev)
 
     def set(self, appliance_id: str, **changes: Any) -> DeosState:
         """Apply power, mode, target_humidity or fan_speed changes.
@@ -362,7 +367,6 @@ class AristonDeosApi:
             h = int(changes["target_humidity"])
             if not MIN_HUMIDITY <= h <= MAX_HUMIDITY:
                 raise ValueError("Humidity out of range")
-        dev = self._device(appliance_id)
         _LOGGER.debug("Set %s keys=%s", redact(appliance_id), sorted(changes))
 
         def run(cloud: Any) -> None:
@@ -378,5 +382,7 @@ class AristonDeosApi:
                 st.fan_speed = int(changes["fan_speed"])
             _apply_keeping_tank_warning(dev, cloud, warning)
 
-        self._call(run)
-        return self._read(dev)
+        with self._lock:
+            dev = self._device(appliance_id)
+            self._call(run)
+            return self._read(dev)

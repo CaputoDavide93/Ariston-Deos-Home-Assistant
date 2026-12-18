@@ -15,10 +15,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- `scripts/probe.py` probes every dehumidifier on the account, not only the first. With `--save-keys PATH` the first device writes PATH, the next PATH.2 and so on. It stays read-only.
+- Lint: `ruff check .` now runs in the Tests workflow with a pinned ruff.
+- The dehumidifier entity reports the current humidity, so the card and the more-info dialog show it.
 - The device is called "Deos", not "Deos 16S NET": the integration offers every Deos on the account.
 
 ### Fixed
 
+- A status poll and a command can no longer interleave: the device lookup, the refresh and the state snapshot now run under one lock.
 - A failed cloud call now drops the session, so the next poll logs in again instead of reusing it. The entities stayed unavailable after the unit was unplugged until the integration was reloaded.
 - `scripts/probe.py`: the cloud status step goes through the library's `LanDevice.refresh` (correct `5A5A` envelope) and passes only on a fresh status payload; errors print only the exception class and a numeric code; the email prompt is hidden; `--save-keys` creates a 0600 file, refuses symlinks and existing files unless `--force`; a failed appliance list gives an undetermined verdict, not "no dehumidifier".
 - README: HACS cannot install from a private repository, so manual copy is documented.

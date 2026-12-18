@@ -112,7 +112,7 @@ The login never goes on the command line, on screen or onto disk:
 
 - Unset variables are asked for at hidden prompts (email and password).
 - Errors print only the exception class and a numeric code.
-- `--save-keys` writes a new mode 600 file, refuses symlinks, and refuses an existing file unless you add `--force`.
+- `--save-keys` writes a new mode 600 file (with several dehumidifiers, the first goes to PATH and the next to PATH.2, PATH.3 and so on), refuses symlinks, and refuses an existing file unless you add `--force`.
 - It never sends a set command.
 
 It runs these steps for the EU server, then the US server, one line each with PASS or FAIL and the reason:
@@ -155,8 +155,8 @@ Ariston-Deos-Home-Assistant/
 │   ├── how-it-works.md     # 📚 routes, region hypothesis, limits
 │   └── assets/             # 🖼️ diagrams, brand icon, social preview
 ├── .env.example            # ⚙️ the probe's two optional variables
-├── hacs.json  pyproject.toml  .gitignore
-└── AGENTS.md  CHANGELOG.md  LICENSE  README.md  SECURITY.md
+├── hacs.json  pyproject.toml  .gitignore  llms.txt
+└── AGENTS.md  CHANGELOG.md  CONTRIBUTING.md  LICENSE  README.md  SECURITY.md
 ```
 
 ---
@@ -167,6 +167,7 @@ Ariston-Deos-Home-Assistant/
 python3 -m unittest scripts/test_probe.py              # the probe's pure parts
 python3 -m unittest discover -s tests -t .             # the integration (some tests skip without Home Assistant)
 python3 tools/gen_diagram.py --check                   # fails if a diagram is stale
+ruff check .                                           # lint, configured in pyproject.toml
 ```
 
 The probe tests cover id masking, appliance-type matching, udp id derivation, error text, verdict logic and the key file's mode. The integration tests cover the API wrapper, the presets and the coordinator.
