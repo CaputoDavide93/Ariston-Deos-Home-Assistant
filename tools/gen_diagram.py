@@ -253,7 +253,7 @@ def entities(scheme):
         k.edge([(300, 202), (380, ys[1] + H / 2)], label="control"),
         k.edge([(300, 220), (380, ys[2] + H / 2)], label="read"),
         k.edge([(300, 238), (380, ys[3] + H / 2)], label="read"),
-        k.footer("Mode names and preset modes follow the Midea convention and are not verified on a live Deos yet."),
+        k.footer("Mode names and preset modes follow the Midea convention and are not all confirmed on a live Deos."),
     )
     return k.render()
 

@@ -1,7 +1,7 @@
 # How it works
 
-What is verified is marked as read from the library's source (`midea-beautiful-air`
-0.10.7); nothing here has been run against the live cloud yet.
+Some points are marked as read from the library's source (`midea-beautiful-air`
+0.10.7). The integration itself runs against the live Ariston Clima cloud with a real Deos 16S NET.
 
 ## Two ways to reach the device
 
@@ -40,4 +40,4 @@ humidity, target humidity and tank level. It sends no set command.
 - It needs the internet and the Midea servers up. Without them the device is unavailable.
 - It polls; there is no push, so changes show up on the next poll (default 300 seconds, range 60 to 900).
 - The library speaks an unofficial API. If Midea changes it, this breaks until the library is updated.
-- Region, app key and login scheme are the library's choices for "Ariston Clima"; none is confirmed for any Deos until the probe passes. The owner's unit is a Deos 16S NET; the integration offers every dehumidifier (type `0xA1`) on the account, so other Deos models should appear, unconfirmed.
+- Region, app key and login scheme are the library's choices for "Ariston Clima"; they are confirmed on the Deos 16S NET only. The owner's unit is a Deos 16S NET; the integration offers every dehumidifier (type `0xA1`) on the account, so other Deos models should appear, unconfirmed.

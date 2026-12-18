@@ -17,7 +17,7 @@
 ## Tested on
 
 - Unit tests and diagram checks run in CI; the integration also runs hassfest and HACS validation.
-- Untested against the live cloud: no call from the integration or the probe has been confirmed on a real Deos yet. The preset mode numbers are unverified on a real unit.
+- Runs against the live Ariston Clima cloud with a real Deos 16S NET: on and off, target humidity, current humidity and tank full are confirmed. Mode numbers other than these follow the Midea convention and are not all confirmed.
 
 ## Docs
 

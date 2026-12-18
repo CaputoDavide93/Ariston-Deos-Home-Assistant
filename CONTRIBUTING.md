@@ -4,7 +4,7 @@ Bug reports, hardware reports and pull requests are welcome.
 
 ## Reporting a result from a real Deos
 
-This integration is untested against the live Ariston Clima cloud, and the preset mode numbers are unverified on a real Deos. A report from a working or failing unit is the only way that changes.
+This integration runs against the live Ariston Clima cloud with a real Deos 16S NET, but not every preset mode number is confirmed, and other Deos models are unconfirmed. A report from a working or failing unit helps.
 
 Run the read-only probe with your own login:
 

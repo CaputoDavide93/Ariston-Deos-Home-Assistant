@@ -15,9 +15,10 @@
 
 ---
 
-> **Untested against the live cloud.** Nothing here has yet talked to a real Ariston Clima
-> account or a real Deos. Run the [probe](#-usage) first: it tells you whether this is worth
-> installing.
+> **Runs against the live cloud.** Version 0.1.0 is installed against the real Ariston Clima
+> cloud with a real Deos 16S NET. On and off, target humidity, current humidity, a run timer
+> and tank full are in daily use. Not every mode number is confirmed yet, see
+> [Features](#-features). Run the [probe](#-usage) first if you want to check your own account.
 
 ## 💡 Why it exists
 
@@ -32,7 +33,7 @@ This integration fixes that by going through the cloud instead, using the
 [`midea-beautiful-air`](https://pypi.org/project/midea-beautiful-air/) library (pinned in
 `manifest.json`). It was written for the Deos range, not for one model: it offers every
 dehumidifier (appliance type `0xA1`) the Ariston Clima account lists, and the entities are
-the same for each. The owner's unit is a Deos 16S NET, the only model it has been aimed at,
+the same for each. The owner's unit is a Deos 16S NET, the only model it has run against,
 so every other Deos stays unconfirmed until someone runs the probe against one.
 
 First hypothesis to test: the cloud region. The library lists a US server and an EU server
@@ -53,8 +54,9 @@ for Ariston Clima, and an account may live on either.
 | 🩺 | Probe script | Logs in on the EU then the US server, lists appliances, asks for the local token and key, sends one status query, and prints a verdict. Read-only |
 
 The presets follow the Deos 16S NET manual's four modes (Standard, Continuous, Auto, Laundry).
-Which mode number the cloud uses for each is the Midea convention and is not verified on a live
-device: the probe has to confirm it before the buttons are trusted.
+Confirmed on a live Deos 16S NET: on and off, target humidity, current humidity and tank full.
+The other mode numbers follow the Midea convention and are not all confirmed; the probe and your
+own unit are the check before the preset buttons are trusted.
 
 ---
 
@@ -79,8 +81,7 @@ What a config entry gives Home Assistant:
   <img src="docs/assets/entities-light.svg" width="100%" alt="One Deos becomes a dehumidifier entity with power, target humidity and mode, four one-button presets, a current humidity sensor and a tank full problem sensor.">
 </picture>
 
-There are no screenshots of Home Assistant yet: they will be added from a real device once
-the probe has passed.
+There are no screenshots of Home Assistant yet.
 
 ---
 
