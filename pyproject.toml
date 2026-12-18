@@ -6,3 +6,8 @@ line-length = 100
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+# The house diagram kit is shared verbatim across repos: long SVG path data and
+# one-line statements stay as they are so the canonical copy can be diffed.
+"tools/gen_diagram.py" = ["E501", "E702"]

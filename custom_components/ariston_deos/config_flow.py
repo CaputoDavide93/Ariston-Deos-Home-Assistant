@@ -86,7 +86,11 @@ class AristonDeosConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="device",
             data_schema=vol.Schema(
-                {vol.Required(CONF_APPLIANCE_ID): SelectSelector(SelectSelectorConfig(options=options))}
+                {
+                    vol.Required(CONF_APPLIANCE_ID): SelectSelector(
+                        SelectSelectorConfig(options=options)
+                    )
+                }
             ),
         )
 

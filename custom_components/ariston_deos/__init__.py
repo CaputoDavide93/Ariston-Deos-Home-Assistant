@@ -13,7 +13,6 @@ from .const import (
     CONF_REGION,
     CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
-    DOMAIN,
     PLATFORMS,
 )
 from .coordinator import AristonDeosCoordinator

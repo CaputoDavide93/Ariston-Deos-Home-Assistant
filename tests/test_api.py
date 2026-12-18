@@ -111,6 +111,50 @@ class ApiLogicTests(unittest.TestCase):
         self.assertFalse(st.power)
         self.assertEqual(dev.refreshed, 1)
 
+    def test_query_and_set_hold_the_lock_for_lookup_and_snapshot(self):
+        import threading
+
+        def lock_free_elsewhere(client):
+            """True if another thread could take the lock right now."""
+            got = []
+
+            def try_take():
+                ok = client._lock.acquire(blocking=False)
+                got.append(ok)
+                if ok:
+                    client._lock.release()
+
+            t = threading.Thread(target=try_take)
+            t.start()
+            t.join()
+            return got[0]
+
+        def watch(client):
+            seen = []
+            factory = client._device_factory
+
+            def spy_factory(appliance_id):
+                seen.append(lock_free_elsewhere(client))
+                return factory(appliance_id)
+
+            def spy_read(dev):
+                seen.append(lock_free_elsewhere(client))
+                return api.AristonDeosApi._read(dev)
+
+            client._device_factory = spy_factory
+            client._read = spy_read
+            return seen
+
+        for action in (
+            lambda c: c.query_state(FAKE_ID),
+            lambda c: c.set(FAKE_ID, power=True),
+        ):
+            client, _dev, _ = make()
+            seen = watch(client)
+            action(client)
+            self.assertEqual(len(seen), 2)
+            self.assertFalse(any(seen), "device lookup and state snapshot must hold the lock")
+
     def test_set_refreshes_first_then_applies(self):
         client, dev, _ = make()
         st = client.set(FAKE_ID, power=True, target_humidity=55, mode=3)
@@ -263,7 +307,8 @@ class LogFilterTests(unittest.TestCase):
         f = logging.getLogger("midea_beautiful").filters
         self.assertEqual(f.count(api._LOG_FILTER), 1)
         factory = logging.getLogRecordFactory()
-        self.assertFalse(getattr(factory.__closure__[0].cell_contents, "_ariston_deos_scrub", False))
+        inner = factory.__closure__[0].cell_contents
+        self.assertFalse(getattr(inner, "_ariston_deos_scrub", False))
 
 
 @unittest.skipUnless(HAVE_LIB, "midea-beautiful-air not installed")
@@ -301,7 +346,7 @@ class LibraryBytesTests(unittest.TestCase):
         return client, cloud
 
     def test_status_reply_parsed(self):
-        client, cloud = self.make(run=1, mode=3, target=55, fan=60, tank=100, current=63)
+        client, _cloud = self.make(run=1, mode=3, target=55, fan=60, tank=100, current=63)
         st = client.query_state(FAKE_ID)
         self.assertTrue(st.power)
         self.assertEqual((st.mode, st.target_humidity, st.fan_speed), (3, 55, 60))
@@ -358,7 +403,9 @@ class PresetTests(unittest.TestCase):
             if "mode" in changes:
                 self.assertIn(changes["mode"], api.MODES, name)
             if "target_humidity" in changes:
-                self.assertTrue(api.MIN_HUMIDITY <= changes["target_humidity"] <= api.MAX_HUMIDITY, name)
+                self.assertTrue(
+                    api.MIN_HUMIDITY <= changes["target_humidity"] <= api.MAX_HUMIDITY, name
+                )
 
     def test_the_presets_the_household_needs_exist(self) -> None:
         self.assertEqual(set(api.PRESETS), {"laundry", "everyday", "boost", "off"})

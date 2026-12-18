@@ -35,11 +35,11 @@ class AristonDeosHumidifier(AristonDeosEntity, HumidifierEntity):
     _attr_min_humidity = MIN_HUMIDITY
     _attr_max_humidity = MAX_HUMIDITY
     _attr_target_humidity_step = HUMIDITY_STEP
-    _attr_available_modes = list(MODES.values())
     _attr_translation_key = "dehumidifier"
 
     def __init__(self, coordinator: AristonDeosCoordinator) -> None:
         super().__init__(coordinator, "humidifier")
+        self._attr_available_modes = list(MODES.values())
 
     @property
     def is_on(self) -> bool:
@@ -48,6 +48,10 @@ class AristonDeosHumidifier(AristonDeosEntity, HumidifierEntity):
     @property
     def target_humidity(self) -> int:
         return self.coordinator.data.target_humidity
+
+    @property
+    def current_humidity(self) -> int:
+        return self.coordinator.data.current_humidity
 
     @property
     def mode(self) -> str | None:
