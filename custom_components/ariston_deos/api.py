@@ -22,14 +22,14 @@ REGION_APPS = {"eu": "Ariston Clima EU", "us": "Ariston Clima"}
 DEHUMIDIFIER_TYPE = "0xa1"
 
 # Mode numbers follow the Midea dehumidifier convention. The library only
-# range checks them (0 to 15); these names are NOT verified on a live device.
+# range checks them (0 to 15); not all of these names are confirmed on a live device.
 MODES: dict[int, str] = {1: "set", 2: "continuous", 3: "smart", 4: "dry"}
 FAN_SPEEDS: dict[str, int] = {"low": 40, "medium": 60, "high": 80}
 
 # One-button settings for the household, from the Deos 16S NET manual's four modes:
 # Laundry (mode 4) runs the fan at maximum and sets humidity by itself, Auto (3) holds
 # 45 to 55 percent by the room temperature, Continuous (2) dries at full power until the
-# tank is full. The mode numbers are the Midea convention, NOT verified on a live Deos;
+# tank is full. The mode numbers are the Midea convention and not all confirmed on a live Deos;
 # the probe must confirm them before these are trusted.
 PRESETS: dict[str, dict[str, Any]] = {
     "laundry": {"power": True, "mode": 4},
