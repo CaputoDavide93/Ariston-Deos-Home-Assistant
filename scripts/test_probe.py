@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(__file__))
-import probe  # noqa: E402
+import probe
 
 
 class MaskTests(unittest.TestCase):
@@ -74,6 +74,67 @@ class StatusTests(unittest.TestCase):
         State.latest_data = b"\xc8\x01"
         self.assertTrue(probe.status_received(State()))
         self.assertFalse(probe.status_received(State(), responses_ok=False))
+
+
+class ProbeAllDevicesTests(unittest.TestCase):
+    def test_every_dehumidifier_is_probed_read_only(self):
+        import types
+
+        refreshed = []
+
+        class Cloud:
+            def list_appliances(self, force=False):
+                return [
+                    {"type": "0xA1", "id": "111111111111", "name": "a"},
+                    {"type": "0xAC", "id": "222222222222", "name": "other"},
+                    {"type": "0xA1", "id": "333333333333", "name": "b"},
+                ]
+
+            def get_token(self, udp):
+                return "t" * 8, "k" * 8
+
+        class State:
+            latest_data = b"\xc8"
+            running = True
+            mode = 3
+            current_humidity = 50
+            target_humidity = 55
+            tank_level = 10
+            tank_full = False
+
+        class LanDevice:
+            def __init__(self, appliance_id, appliance_type):
+                self.appliance_id = appliance_id
+                self.state = State()
+
+            def refresh(self, cloud):
+                refreshed.append(self.appliance_id)
+
+            def apply(self, *args, **kwargs):
+                raise AssertionError("the probe must never send a command")
+
+        pkg = types.ModuleType("midea_beautiful")
+        pkg.connect_to_cloud = lambda **kw: Cloud()
+        lan = types.ModuleType("midea_beautiful.lan")
+        lan.LanDevice = LanDevice
+        saved = {k: sys.modules.get(k) for k in ("midea_beautiful", "midea_beautiful.lan")}
+        sys.modules["midea_beautiful"] = pkg
+        sys.modules["midea_beautiful.lan"] = lan
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                path = os.path.join(d, "deos.keys")
+                result = probe.probe_region("EU", "x", "y", path)
+                self.assertTrue(os.path.exists(path))
+                self.assertTrue(os.path.exists(path + ".2"))
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    sys.modules.pop(k, None)
+                else:
+                    sys.modules[k] = v
+        self.assertEqual(refreshed, ["111111111111", "333333333333"])
+        self.assertEqual(result.dehumidifiers, 2)
+        self.assertTrue(result.status and result.token)
 
 
 class VerdictTests(unittest.TestCase):
