@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Do not open a public issue for a vulnerability. Use GitHub's private vulnerability
-reporting on this repository, or write to 17005686+CaputoDavide93@users.noreply.github.com.
+reporting on this repository: **Security** tab, then **Report a vulnerability**.
 
 ## Data handling
 
