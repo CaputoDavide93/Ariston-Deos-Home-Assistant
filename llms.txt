@@ -1,0 +1,31 @@
+# Ariston Deos for Home Assistant
+
+> Home Assistant custom integration for Ariston Deos dehumidifiers. It talks to the Midea cloud behind the Ariston Clima app and gives Home Assistant a dehumidifier entity (power, target humidity, mode), a current humidity sensor, a tank full sensor and four one-button presets. Installed through HACS as a custom repository. MIT licensed. Independent project, not made or endorsed by Ariston.
+
+## Install
+
+1. In HACS, add https://github.com/CaputoDavide93/Ariston-Deos-Home-Assistant as a custom repository of type Integration, download Ariston Deos, restart Home Assistant.
+2. Settings, Devices and services, Add integration, Ariston Deos. Sign in with your Ariston Clima account, pick the region and the dehumidifier.
+
+## Key facts
+
+- Domain: `ariston_deos`. One config entry per dehumidifier.
+- Cloud polling only: no local route, so every read and command needs the internet and the Midea servers. Default poll interval 5 minutes.
+- Region matters: the account sits on either the EU or the US Ariston Clima server. `scripts/probe.py` is a read-only diagnostic that checks which.
+- Privacy: credentials stay in the Home Assistant config entry; the probe never sends a command and never prints a credential.
+
+## Tested on
+
+- Unit tests and diagram checks run in CI; the integration also runs hassfest and HACS validation.
+- Untested against the live cloud: no call from the integration or the probe has been confirmed on a real Deos yet. The preset mode numbers are unverified on a real unit.
+
+## Docs
+
+- [README](https://github.com/CaputoDavide93/Ariston-Deos-Home-Assistant/blob/main/README.md): overview, features, install, usage
+- [How it works](https://github.com/CaputoDavide93/Ariston-Deos-Home-Assistant/blob/main/docs/how-it-works.md): routes, region hypothesis, limits
+
+## Source
+
+- [Repository](https://github.com/CaputoDavide93/Ariston-Deos-Home-Assistant): code, issues
+- [Changelog](https://github.com/CaputoDavide93/Ariston-Deos-Home-Assistant/blob/main/CHANGELOG.md): release history
+- [Contributing](https://github.com/CaputoDavide93/Ariston-Deos-Home-Assistant/blob/main/CONTRIBUTING.md): reporting results, running the checks
