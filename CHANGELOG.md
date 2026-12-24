@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-24
+
+### Fixed
+
+- The password fields of the sign-in and re-authentication forms are masked.
+
 ## [0.1.1] - 2026-12-24
 
 ### Changed

@@ -11,6 +11,9 @@ from homeassistant.helpers.selector import (
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
 )
 
 from .api import AristonCloudAuthError, AristonCloudError, AristonDeosApi, DeosDevice
@@ -28,13 +31,17 @@ from .const import (
     REGIONS,
 )
 
+PASSWORD_SELECTOR = TextSelector(
+    TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="current-password")
+)
+
 USER_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_REGION, default=REGION_EU): SelectSelector(
             SelectSelectorConfig(options=REGIONS, translation_key="region")
         ),
         vol.Required(CONF_ACCOUNT): str,
-        vol.Required(CONF_PASSWORD): str,
+        vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
     }
 )
 
@@ -124,7 +131,7 @@ class AristonDeosConfigFlow(ConfigFlow, domain=DOMAIN):
             errors["base"] = error
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): str}),
+            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR}),
             errors=errors,
         )
 
