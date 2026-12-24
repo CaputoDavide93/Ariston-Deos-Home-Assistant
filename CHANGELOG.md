@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-24
+
 ### Changed
 
 - Docs: version 0.1.0 is confirmed working against the live Ariston Clima cloud with a real Deos 16S NET (on and off, target humidity, current humidity, a run timer, tank full). Preset and mode numbers other than these follow the Midea convention and are not all confirmed.
